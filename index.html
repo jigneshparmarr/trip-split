@@ -12,6 +12,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Trip Split</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{
   --bg:#F2F2F7;--card:#FFFFFF;--label:#000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);
@@ -164,6 +166,57 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .lgbar select{border:0;background:var(--card);color:var(--label);border-radius:999px;padding:8px 12px;font-size:14px;outline:none}
 .note{color:var(--label2);font-size:12.5px;text-align:center;margin:6px 8px 0}
 
+/* ---------- Report export ---------- */
+.rpt{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.rpt-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 1px 0 var(--sep)}
+.rpt-bar .chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--label2)}
+.rpt-bar .btn.small{margin:0}
+.rpt-body{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
+.rpt-pg{margin:0 auto 16px;box-shadow:0 6px 24px rgba(0,0,0,.28);background:#fff;overflow:hidden;border-radius:4px}
+#rptHolder{position:fixed;left:-10000px;top:0;width:794px;pointer-events:none}
+#printArea{display:none}
+.rpage{width:794px;height:1123px;padding:34px 40px 56px;background:#fff;color:#1c1c1e;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;font-size:12px;line-height:1.35;position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rpage,.rpage *{box-sizing:border-box}
+.rpage table{border-collapse:collapse;width:100%}
+.r-head{border-bottom:2px solid #0A84FF;padding-bottom:10px;margin-bottom:12px}
+.r-head td{vertical-align:bottom}
+.r-brand{font-size:10.5px;color:#0A84FF;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.rpage h1{font-size:28px;margin:2px 0 0;letter-spacing:-.02em;line-height:1.1}
+.rpage h2{font-size:20px;margin:2px 0 0;letter-spacing:-.01em;line-height:1.1}
+.r-hr{text-align:right;color:#6e6e73;font-size:11px;line-height:1.5}
+.r-filt{margin-top:8px;font-size:11px;color:#6e6e73}
+.r-kw{margin:0 -5px}
+.r-kt{border-collapse:separate!important;border-spacing:5px}
+.r-kc{width:33.33%;background:#f2f2f7;border-radius:12px;padding:9px 13px;vertical-align:top}
+.r-kc.a{background:#0A84FF;background:linear-gradient(135deg,#0A84FF,#5E5CE6);color:#fff}
+.r-kc .l{font-size:10.5px;color:#6e6e73}
+.r-kc.a .l,.r-kc.a .n{color:rgba(255,255,255,.85)}
+.r-kc .v{font-size:21px;font-weight:700;letter-spacing:-.02em;margin-top:1px}
+.r-kc .n{font-size:10px;color:#6e6e73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.r-h2{font-size:12.5px;font-weight:600;margin:12px 0 6px}
+.r-two{table-layout:fixed}
+.r-two td{vertical-align:top}
+.r-box{background:#f2f2f7;border-radius:14px;padding:10px;text-align:center}
+.r-box img{display:block;margin:0 auto;max-width:100%}
+.r-t{font-size:11.5px}
+.r-t th{color:#6e6e73;font-weight:500;text-align:left;padding:5px 6px;border-bottom:1px solid #d1d1d6;font-size:10.5px}
+.r-t td{padding:4px 6px;border-bottom:.5px solid #e5e5ea}
+.r-t .num{text-align:right}
+.r-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.r-list{table-layout:fixed}
+.r-list td{height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.r-tot td{font-weight:700;border-top:1.5px solid #1c1c1e;border-bottom:0}
+.r-foot{position:absolute;left:40px;right:40px;bottom:20px;border-top:.5px solid #d1d1d6;padding-top:6px;font-size:10px;color:#8e8e93}
+.r-foot span:last-child{float:right}
+@media print{
+  @page{size:A4;margin:0}
+  body.printing{background:#fff}
+  body.printing > *:not(#printArea){display:none!important}
+  body.printing #printArea{display:block}
+  #printArea .rpage{width:210mm;height:297mm;margin:0;page-break-after:always;break-after:page}
+  #printArea .rpage:last-child{page-break-after:auto;break-after:auto}
+}
+
 /* ---------- Sheets, toast ---------- */
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:30;display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:560px;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .25s ease-out}
@@ -217,6 +270,19 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
     <button class="tab" data-tab="logs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Logs</button>
   </nav>
 </div>
+<div class="rpt" id="rpt" hidden>
+  <div class="rpt-bar">
+    <button class="btn small ghost" data-ract="close">✕ Close</button>
+    <label class="chk"><input type="checkbox" id="rptList" checked> Include expense list</label>
+    <button class="btn small" data-ract="pdf">PDF</button>
+    <button class="btn small" data-ract="png">PNG</button>
+    <button class="btn small" data-ract="jpg">JPG</button>
+    <button class="btn small ghost" data-ract="print">Print / PDF with selectable text</button>
+    <span class="s" id="rptStatus"></span>
+  </div>
+  <div class="rpt-body" id="rptBody"></div>
+</div>
+<div id="rptHolder"></div><div id="printArea"></div>
 <div id="sheetHost"></div>
 <div class="toast" id="toast"></div>
 
@@ -225,7 +291,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 'use strict';
 
 /* ======= PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW (not a secret) ======= */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwehaut0Llbq6e6jHzQgqSKwJXNcvG_OoxMYayS7aZoFvXI5m5APeaxEsk7N3EZKjH7/exec';
+const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
 /* ============================================================================== */
 
 const $ = s => document.querySelector(s);
@@ -501,7 +567,7 @@ function drawDashFilter() {
      ${people('dPaid', f.paid, 'Paid by')}${people('dShare', f.share, 'Shared with')}
      <div class="chips">${cats.map(c => `<button type="button" class="chip${f.cats.has(c) ? ' on' : ''}" data-dgrp="cat" data-v="${esc(c)}">${icon(c)} ${esc(c)}</button>`).join('')}</div>
      <div class="fhint">${s.startManual ? `Day 1 = ${esc(dayDate(1))}, from the Start date in Settings` : `Day 1 = ${esc(dayDate(1))}, set by the earliest expense: “${esc(first.description)}” (${esc(first.date)})`}</div>
-     <div class="fright"><span class="fcount">Showing <b>${list.length}</b> of ${ex.length} expenses</span>${dashActive() ? '<button type="button" class="btn small ghost" style="margin:0" data-dact="reset">Reset filters</button>' : ''}</div>`;
+     <div class="fright"><button type="button" class="btn small" style="margin:0" data-dact="report">⬇ Export report</button><span class="fcount">Showing <b>${list.length}</b> of ${ex.length} expenses</span>${dashActive() ? '<button type="button" class="btn small ghost" style="margin:0" data-dact="reset">Reset filters</button>' : ''}</div>`;
 }
 function drawDashBody() {
   destroyCharts();
@@ -648,6 +714,159 @@ async function undoPayment(id) {
   catch (e) { toast(e.message, true); }
 }
 
+/* ---------------- REPORT (admin) ---------------- */
+// The report uses the dashboard filters, is always light-coloured (paper), and never includes settle-up information.
+const rpt = { pages: [] };
+const RP = { W: 794, H: 1123, ROWS: 26 };
+function rptFilterText() {
+  if (!dashActive()) return 'All expenses · all days · everyone';
+  const f = state.dFilter, max = dashMaxDay(), to = f.to || max, parts = [];
+  if (f.from > 1 || to < max) parts.push(`Day ${f.from}–${to}`);
+  if (f.cats.size) parts.push([...f.cats].join(', '));
+  if (f.paid !== 'all') parts.push('Paid by ' + f.paid);
+  if (f.share !== 'all') parts.push('Shared with ' + f.share);
+  return 'Filtered: ' + parts.join(' · ');
+}
+function rptChartImg(cfg, w, h) {
+  const holder = $('#rptHolder'), cv = document.createElement('canvas');
+  cv.width = w; cv.height = h; cv.style.width = w + 'px'; cv.style.height = h + 'px'; holder.appendChild(cv);
+  cfg.options = Object.assign({ responsive: false, animation: false, devicePixelRatio: 3 }, cfg.options);
+  let url = '';
+  try { const ch = new Chart(cv, cfg); url = cv.toDataURL('image/png'); ch.destroy(); } catch (e) {}
+  cv.remove(); return url;
+}
+function buildReport(withList) {
+  const s = state.data.settings, f = state.dFilter, list = dashList();
+  const c = calc(list), n = s.travellers.length, daysUsed = Object.keys(c.byDay).length || 1;
+  const max = dashMaxDay(), to = f.to || max;
+  Chart.defaults.color = '#555'; Chart.defaults.borderColor = '#e5e5ea'; Chart.defaults.font.size = 11;
+  Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif';
+
+  /* charts as images */
+  const cats = Object.entries(c.byCat).sort((a, b) => b[1] - a[1]);
+  const colors = cats.map((_, i) => PALETTE[i % PALETTE.length]);
+  const imgCat = rptChartImg({ type: 'doughnut', data: { labels: cats.map(x => x[0]), datasets: [{ data: cats.map(x => r2(x[1])), backgroundColor: colors, borderColor: '#f2f2f7', borderWidth: 2 }] }, options: { cutout: '58%', plugins: { legend: { display: false } } } }, 230, 190);
+  const dayNums = [...(c.byDay[0] !== undefined && f.from === 1 ? [0] : []), ...Array.from({ length: to - f.from + 1 }, (_, i) => f.from + i)];
+  const avgDay = c.total / daysUsed;
+  const imgDay = rptChartImg({ type: 'bar', data: { labels: dayNums.map(d => d <= 0 ? ['Before', 'trip'] : ['D' + d, dayDate(d)]), datasets: [
+    { type: 'bar', label: 'Spent', data: dayNums.map(d => r2(c.byDay[d] || 0)), backgroundColor: '#0A84FF', borderRadius: 4, maxBarThickness: 30 },
+    { type: 'line', label: 'Average', data: dayNums.map(() => r2(avgDay)), borderColor: '#FF9F0A', borderDash: [5, 5], borderWidth: 2, pointRadius: 0 }] },
+    options: { plugins: { legend: { display: true, position: 'top', labels: { usePointStyle: true, boxWidth: 8 } } }, scales: { y: { beginAtZero: true, ticks: { callback: v => moneyR(v) } }, x: { grid: { display: false } } } } }, 694, 190);
+  const imgPerson = rptChartImg({ type: 'bar', data: { labels: c.people, datasets: [
+    { label: 'Paid', data: c.people.map(p => r2(c.paid[p])), backgroundColor: '#0A84FF', borderRadius: 4 },
+    { label: 'Fair share', data: c.people.map(p => r2(c.share[p])), backgroundColor: '#FF9F0A', borderRadius: 4 }] },
+    options: { plugins: { legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } } }, scales: { y: { beginAtZero: true, ticks: { callback: v => moneyR(v) } }, x: { grid: { display: false } } } } }, 360, 200);
+
+  /* tables */
+  const top = cats.slice(0, 8), rest = cats.slice(8).reduce((a, x) => a + x[1], 0);
+  const catRows = top.map((x, i) => `<tr><td><span class="r-dot" style="background:${colors[i]}"></span>${esc(x[0])}</td><td class="num">${moneyR(x[1])}</td><td class="num">${(x[1] / c.total * 100).toFixed(1)}%</td></tr>`).join('')
+    + (rest > 0 ? `<tr><td><span class="r-dot" style="background:#aeaeb2"></span>Other categories</td><td class="num">${moneyR(rest)}</td><td class="num">${(rest / c.total * 100).toFixed(1)}%</td></tr>` : '');
+  const personRows = c.people.map(p => `<tr><td>${esc(p)}</td><td class="num">${moneyR(c.paid[p])}</td><td class="num">${moneyR(c.share[p])}</td></tr>`).join('');
+
+  const kp = [
+    ['a', 'Total spent', moneyR(c.total), `${list.length} expense${list.length > 1 ? 's' : ''}`],
+    f.share === 'all' ? ['', `Average per person (÷ ${n})`, moneyR(c.total / n), 'fair share'] : ['', `${f.share}'s share`, moneyR(c.share[f.share] || 0), 'of these expenses'],
+    ['', 'Average per day', moneyR(c.total / daysUsed), `${daysUsed} day${daysUsed > 1 ? 's' : ''} with spending`],
+    ['', 'Per person per day', moneyR(c.total / n / daysUsed), 'average daily share'],
+    ['', 'Biggest expense', c.biggest ? moneyR(c.biggest.amount) : '—', c.biggest ? c.biggest.description : ''],
+    ['', 'Categories used', String(cats.length), cats.length ? 'top: ' + cats[0][0] : '']
+  ];
+  const kc = k => `<td class="r-kc ${k[0]}"><div class="l">${esc(k[1])}</div><div class="v">${esc(k[2])}</div><div class="n">${esc(k[3])}</div></td>`;
+  const stamp = new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const rows = [...list].sort((a, b) => a.date.localeCompare(b.date) || (a.added || '').localeCompare(b.added || ''));
+  const chunks = []; if (withList) for (let i = 0; i < rows.length; i += RP.ROWS) chunks.push(rows.slice(i, i + RP.ROWS));
+  const total = 1 + chunks.length;
+  const shell = (inner, i) => `<div class="rpage">${inner}<div class="r-foot"><span>Trip Split · ${esc(s.tripName)}</span><span>Page ${i} of ${total}</span></div></div>`;
+
+  const pages = [shell(`
+    <div class="r-head"><table><tr><td><div class="r-brand">Trip Split · Expense report</div><h1>${esc(s.tripName)}</h1></td>
+      <td class="r-hr">Day 1 = ${esc(dayDate(1))}<br>Generated ${esc(stamp)}</td></tr></table><div class="r-filt">${esc(rptFilterText())}</div></div>
+    <div class="r-kw"><table class="r-kt"><tr>${kp.slice(0, 3).map(kc).join('')}</tr><tr>${kp.slice(3).map(kc).join('')}</tr></table></div>
+    <div class="r-h2">Spending by category</div>
+    <table class="r-two"><tr><td style="width:250px"><div class="r-box"><img src="${imgCat}" width="230" height="190" alt=""></div></td>
+      <td style="padding-left:16px"><table class="r-t"><tr><th>Category</th><th class="num">Amount</th><th class="num">Share</th></tr>${catRows}</table></td></tr></table>
+    <div class="r-h2">Spending per day</div>
+    <div class="r-box"><img src="${imgDay}" width="694" height="190" alt=""></div>
+    <div class="r-h2">Paid vs fair share, per person</div>
+    <table class="r-two"><tr><td style="width:382px"><div class="r-box"><img src="${imgPerson}" width="360" height="200" alt=""></div></td>
+      <td style="padding-left:16px"><table class="r-t"><tr><th>Person</th><th class="num">Paid</th><th class="num">Fair share</th></tr>${personRows}</table></td></tr></table>`, 1)];
+
+  chunks.forEach((ch, ci) => {
+    const last = ci === chunks.length - 1;
+    pages.push(shell(`
+      <div class="r-head"><table><tr><td><div class="r-brand">Trip Split · Expense report</div><h2>Expense details</h2></td><td class="r-hr">${esc(s.tripName)}<br>${esc(rptFilterText())}</td></tr></table></div>
+      <table class="r-t r-list"><colgroup><col style="width:44px"><col style="width:62px"><col><col style="width:96px"><col style="width:92px"><col style="width:92px"><col style="width:84px"></colgroup>
+      <tr><th>Day</th><th>Date</th><th>Description</th><th>Category</th><th>Paid by</th><th>Split</th><th class="num">Amount</th></tr>
+      ${ch.map(e => { const sp = e.split.length ? e.split : s.travellers; const spt = sp.length === n ? 'Everyone' : sp.length <= 2 ? sp.join(', ') : sp.length + ' people';
+        return `<tr><td>${e.day <= 0 ? 'Pre' : 'D' + e.day}</td><td>${esc(new Date(e.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</td><td>${esc(e.description)}</td><td>${esc(e.category)}</td><td>${esc(e.paidBy)}</td><td>${esc(spt)}</td><td class="num">${money(e.amount)}</td></tr>`; }).join('')}
+      ${last ? `<tr class="r-tot"><td colspan="6">Total (${rows.length} expenses)</td><td class="num">${money(r2(c.total))}</td></tr>` : ''}
+      </table>`, ci + 2));
+  });
+  return pages;
+}
+function drawReportPreview() {
+  const sc = Math.min(1, (Math.min(window.innerWidth, 900) - 32) / RP.W);
+  $('#rptBody').innerHTML = rpt.pages.map(pg => `<div class="rpt-pg" style="width:${Math.round(RP.W * sc)}px;height:${Math.round(RP.H * sc)}px"><div style="transform:scale(${sc});transform-origin:0 0;width:${RP.W}px;height:${RP.H}px">${pg}</div></div>`).join('');
+}
+function makeReport() {
+  $('#rptStatus').textContent = '';
+  rpt.pages = buildReport($('#rptList').checked);
+  drawReportPreview();
+}
+function openReport() {
+  if (!window.Chart) { toast('Charts could not load. Check your internet connection.', true); return; }
+  if (!dashList().length) { toast('No expenses match the current filters', true); return; }
+  $('#rpt').hidden = false; document.body.style.overflow = 'hidden';
+  $('#rptList').checked = true; makeReport();
+}
+function closeReport() { $('#rpt').hidden = true; document.body.style.overflow = ''; $('#rptBody').innerHTML = ''; rpt.pages = []; }
+function rptPrint() {
+  const pa = $('#printArea'); pa.innerHTML = rpt.pages.join(''); document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); pa.innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.print(), 80);
+}
+async function deliver(blob, name, type) {
+  const file = new File([blob], name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) {
+    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+async function exportReport(kind) {
+  if (!window.html2canvas || (kind === 'pdf' && !(window.jspdf && window.jspdf.jsPDF))) { toast('Export tools did not load. Check your internet and refresh.', true); return; }
+  const btns = document.querySelectorAll('[data-ract]'), st = $('#rptStatus'), holder = $('#rptHolder');
+  btns.forEach(b => b.disabled = true); st.textContent = 'Preparing ' + kind.toUpperCase() + '…';
+  try {
+    const n = rpt.pages.length, coarse = matchMedia('(pointer:coarse)').matches;
+    let scale = kind === 'pdf' ? (coarse ? 2 : 3) : Math.max(1.5, Math.min(coarse ? 2.5 : 3, Math.sqrt(14e6 / (RP.W * RP.H * n))));
+    holder.innerHTML = rpt.pages.join('');
+    await new Promise(r => setTimeout(r, 80)); // let the chart images decode
+    const canvases = [];
+    for (const el of holder.querySelectorAll('.rpage')) canvases.push(await html2canvas(el, { scale, backgroundColor: '#ffffff', logging: false, useCORS: true }));
+    const base = (String(state.data.settings.tripName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip') + '-report-' + todayISO();
+    let blob, name, type;
+    if (kind === 'pdf') {
+      const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+      canvases.forEach((cv, i) => { if (i) doc.addPage(); doc.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297); });
+      blob = doc.output('blob'); name = base + '.pdf'; type = 'application/pdf';
+    } else {
+      const W = canvases[0].width, H = canvases.reduce((a, cv) => a + cv.height, 0);
+      const out = document.createElement('canvas'); out.width = W; out.height = H;
+      const ctx = out.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      let y = 0; canvases.forEach(cv => { ctx.drawImage(cv, 0, y); y += cv.height; });
+      type = kind === 'png' ? 'image/png' : 'image/jpeg'; name = base + (kind === 'png' ? '.png' : '.jpg');
+      blob = await new Promise(r => out.toBlob(r, type, 0.95));
+      if (!blob) throw new Error('The image is too large for this device. Untick "Include expense list" or use PDF.');
+    }
+    await deliver(blob, name, type);
+    st.textContent = 'Done · ' + name;
+  } catch (e) { st.textContent = ''; toast(e.message || 'Export failed', true); }
+  holder.innerHTML = ''; btns.forEach(b => b.disabled = false);
+}
+
 /* ---------------- LOGS (admin) ---------------- */
 const LOG_EVENTS = {
   LOGIN: ['🔐', 'signed in'], LOGOUT: ['🚪', 'signed out'], OPEN: ['📱', 'opened the app'],
@@ -703,7 +922,7 @@ function drawLogs() {
 
 /* ---------------- Events ---------------- */
 document.addEventListener('click', ev => {
-  const el = ev.target.closest('[data-tab],[data-grp],[data-open],[data-del],[data-close],[data-pay],[data-delpay],[data-act],[data-dgrp],[data-dact],[data-lgk],#saveBtn');
+  const el = ev.target.closest('[data-tab],[data-grp],[data-open],[data-del],[data-close],[data-pay],[data-delpay],[data-act],[data-dgrp],[data-dact],[data-lgk],[data-ract],#saveBtn');
   if (!el) return;
   if (el.dataset.close && ev.target !== el && !el.classList.contains('btn')) return;
   if (el.dataset.tab) return go(el.dataset.tab);
@@ -718,6 +937,8 @@ document.addEventListener('click', ev => {
     vibrate(6); return updateHint();
   }
   if (!isAdmin()) return; // everything below is admin-only (the server enforces this too)
+  if (el.dataset.dact === 'report') return openReport();
+  if (el.dataset.ract) { const a = el.dataset.ract; if (a === 'close') return closeReport(); if (a === 'print') return rptPrint(); return exportReport(a); }
   if (el.dataset.lgk) { state.logFilter.kind = el.dataset.lgk; return drawLogs(); }
   if (el.dataset.dgrp === 'cat') { const f = state.dFilter, v = el.dataset.v; f.cats.has(v) ? f.cats.delete(v) : f.cats.add(v); drawDashFilter(); return drawDashBody(); }
   if (el.dataset.dact === 'reset') { state.dFilter = newFilter(); drawDashFilter(); return drawDashBody(); }
@@ -729,6 +950,7 @@ document.addEventListener('click', ev => {
   if (el.dataset.act === 'csv') return exportCSV();
 });
 document.addEventListener('change', ev => {
+  if (ev.target.id === 'rptList' && isAdmin()) return makeReport();
   if (ev.target.id === 'lgUser' && isAdmin()) { state.logFilter.user = ev.target.value; return drawLogs(); }
   const id = ev.target.id;
   if (!isAdmin() || !['dFrom', 'dTo', 'dPaid', 'dShare'].includes(id)) return;
